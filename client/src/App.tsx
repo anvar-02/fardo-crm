@@ -14,6 +14,7 @@ import Layout from "./Layout";
 import Login from "./Login";
 import { Dashboard, NotFound, Placeholder } from "./pages/Common";
 import Users from "./pages/Users";
+import References from "./pages/References";
 import { navItems } from "./permissions";
 import ServerSetup from "./ServerSetup";
 
@@ -107,13 +108,15 @@ export default function App() {
       <Routes>
         <Route element={<Layout user={user} onLogout={logout} />}>
           <Route index element={<Dashboard user={user} />} />
-          {sections.map((item) =>
-            item.path === "/users" ? (
-              <Route key={item.path} path={item.path} element={<Users currentUser={user} />} />
-            ) : (
-              <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />
-            )
-          )}
+          {sections.map((item) => {
+  if (item.path === "/users") {
+    return <Route key={item.path} path={item.path} element={<Users currentUser={user} />} />;
+  }
+  if (item.path === "/references") {
+    return <Route key={item.path} path={item.path} element={<References currentUser={user} />} />;
+  }
+  return <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />;
+})}
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

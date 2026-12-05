@@ -3,6 +3,8 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { pool } from "./db.js";
 import { authRouter } from "./routes/auth.js";
 import { usersRouter } from "./routes/users.js";
+import { categoriesRouter, legalFormsRouter, paymentMethodsRouter } from "./routes/references.js";
+import { servicesRouter } from "./routes/services.js";
 import cors from "cors";
 
 const app = express();
@@ -21,6 +23,10 @@ app.get("/api/health", async (_req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/users", usersRouter);
+app.use("/api/service-categories", categoriesRouter);
+app.use("/api/legal-forms", legalFormsRouter);
+app.use("/api/payment-methods", paymentMethodsRouter);
+app.use("/api/services", servicesRouter);
 
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error(error);
