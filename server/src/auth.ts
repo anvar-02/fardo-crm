@@ -84,3 +84,15 @@ export function requireRole(...roles: Role[]) {
     next();
   };
 }
+export const ROLES: Role[] = ["admin", "manager", "accountant", "director"];
+
+export function requirePasswordChanged(req: Request, res: Response, next: NextFunction) {
+  if (req.user?.mustChangePassword) {
+    res.status(403).json({
+      code: "PASSWORD_CHANGE_REQUIRED",
+      message: "Необходимо сменить временный пароль",
+    });
+    return;
+  }
+  next();
+}

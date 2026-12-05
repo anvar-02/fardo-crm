@@ -1,7 +1,8 @@
 import "dotenv/config";
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import { pool } from "./db.js";
 import { authRouter } from "./routes/auth.js";
+import { usersRouter } from "./routes/users.js";
 
 const app = express();
 app.use(express.json());
@@ -17,6 +18,12 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/users", usersRouter);
+
+app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(error);
+  res.status(500).json({ message: "Ошибка сервера" });
+});
 
 const port = Number(process.env.PORT) || 3001;
 app.listen(port, () => {
