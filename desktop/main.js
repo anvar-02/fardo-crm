@@ -1,9 +1,19 @@
-const { app, BrowserWindow, Menu, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, protocol, net } = require("electron");
+const { pathToFileURL } = require("node:url");
 const fs = require("node:fs");
 const path = require("node:path");
 
 // В режиме разработки окно показывает интерфейс из Vite.
 const DEV_URL = "http://localhost:5173";
+
+// Собственный адрес для готовой программы: app://fardo/
+// Регистрировать нужно до запуска приложения.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "app",
+    privileges: { standard: true, supportFetchAPI: true, corsEnabled: true },
+  },
+]);
 
 function configPath() {
   return path.join(app.getPath("userData"), "config.json");
@@ -32,6 +42,23 @@ ipcMain.handle("config:set-server-url", (_event, url) => {
   writeConfig({ ...readConfig(), serverUrl: url.trim().replace(/\/+$/, "") });
 });
 
+function registerAppProtocol() {
+  const clientDir = path.join(process.resourcesPath, "client");
+
+  protocol.handle("app", (request) => {
+    const { pathname } = new URL(request.url);
+    let relative = decodeURIComponent(pathname);
+    if (relative === "/" || relative === "") relative = "/index.html";
+
+    const filePath = path.normalize(path.join(clientDir, relative));
+    // Нельзя выходить за пределы папки с интерфейсом.
+    if (!filePath.startsWith(clientDir)) {
+      return new Response("Not found", { status: 404 });
+    }
+    return net.fetch(pathToFileURL(filePath).toString());
+  });
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
@@ -53,7 +80,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 
   if (app.isPackaged) {
-    win.loadFile(path.join(process.resourcesPath, "client", "index.html"));
+    win.loadURL("app://fardo/index.html");
   } else {
     win.loadURL(DEV_URL);
   }
@@ -68,14 +95,29 @@ if (app.isPackaged) {
   Menu.setApplicationMenu(null);
 }
 
-app.whenReady().then(() => {
-  createWindow();
+const gotLock = app.requestSingleInstanceLock();
 
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
   });
-});
 
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
+  app.whenReady().then(() => {
+    if (app.isPackaged) registerAppProtocol();
+    createWindow();
+
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
+}
