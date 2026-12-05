@@ -1,19 +1,43 @@
 import { useEffect, useState } from "react";
-import { api, ApiError, getToken, roleNames, setToken, type User } from "./api";
+import { api, ApiError, getToken, roleNames, setApiBase, setToken, type User } from "./api";
 import Login from "./Login";
+import ServerSetup from "./ServerSetup";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [checking, setChecking] = useState(Boolean(getToken()));
+  const [checking, setChecking] = useState(true);
+  const [showSetup, setShowSetup] = useState(false);
+  const [serverUrl, setServerUrl] = useState("");
+  const [canConfigure, setCanConfigure] = useState(false);
 
   useEffect(() => {
-    if (!getToken()) return;
-    api<{ user: User }>("/auth/me")
-      .then((data) => setUser(data.user))
-      .catch((e) => {
-        if (e instanceof ApiError && e.status === 401) setToken(null);
-      })
-      .finally(() => setChecking(false));
+    async function init() {
+      const desktop = window.fardoDesktop;
+      if (desktop) {
+        const config = await desktop.getConfig();
+        if (config.packaged) {
+          setCanConfigure(true);
+          setServerUrl(config.serverUrl);
+          if (!config.serverUrl) {
+            setShowSetup(true);
+            setChecking(false);
+            return;
+          }
+          setApiBase(config.serverUrl);
+        }
+      }
+
+      if (getToken()) {
+        try {
+          const data = await api<{ user: User }>("/auth/me");
+          setUser(data.user);
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 401) setToken(null);
+        }
+      }
+      setChecking(false);
+    }
+    init();
   }, []);
 
   function logout() {
@@ -22,7 +46,30 @@ export default function App() {
   }
 
   if (checking) return <div className="center-message">Загрузка…</div>;
-  if (!user) return <Login onLogin={setUser} />;
+
+  if (showSetup) {
+    return (
+      <ServerSetup
+        initialUrl={serverUrl}
+        onDone={(url) => {
+          setServerUrl(url);
+          setToken(null);
+          setUser(null);
+          setShowSetup(false);
+        }}
+        onCancel={serverUrl ? () => setShowSetup(false) : undefined}
+      />
+    );
+  }
+
+  if (!user) {
+    return (
+      <Login
+        onLogin={setUser}
+        onOpenSettings={canConfigure ? () => setShowSetup(true) : undefined}
+      />
+    );
+  }
 
   return (
     <div className="app">

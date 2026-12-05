@@ -1,17 +1,19 @@
 {
   "name": "desktop",
   "version": "1.0.0",
-  "description": "",
+  "description": "Fardo Consulting CRM",
   "main": "main.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "npm --prefix ../client run build && electron-builder"
   },
   "keywords": [],
-  "author": "",
+  "author": "Anvar",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "electron": "^45.6.1"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   }
 }

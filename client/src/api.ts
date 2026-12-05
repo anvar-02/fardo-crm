@@ -1,5 +1,9 @@
-const API_BASE = "/api";
+let apiBase = "/api";
 const TOKEN_KEY = "fardo_token";
+
+export function setApiBase(serverUrl: string) {
+  apiBase = serverUrl ? `${serverUrl}/api` : "/api";
+}
 
 export type Role = "admin" | "manager" | "accountant" | "director";
 
@@ -49,7 +53,7 @@ export async function api<T>(
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await fetch(`${apiBase}${path}`, {
       method: options.method ?? "GET",
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

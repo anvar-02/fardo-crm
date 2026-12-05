@@ -1,0 +1,16 @@
+appId: com.fardoconsulting.crm
+productName: Fardo Consulting
+directories:
+  output: release
+files:
+  - main.js
+  - preload.js
+extraResources:
+  - from: ../client/dist
+    to: client
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  language: "1049"

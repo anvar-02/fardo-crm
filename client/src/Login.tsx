@@ -3,9 +3,10 @@ import { api, setToken, type User } from "./api";
 
 interface Props {
   onLogin: (user: User) => void;
+  onOpenSettings?: () => void;
 }
 
-export default function Login({ onLogin }: Props) {
+export default function Login({ onLogin, onOpenSettings }: Props) {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -62,6 +63,12 @@ export default function Login({ onLogin }: Props) {
         <button className="btn-primary" type="submit" disabled={loading || !login || !password}>
           {loading ? "Вход…" : "Войти"}
         </button>
+
+        {onOpenSettings && (
+          <button className="link-button" type="button" onClick={onOpenSettings}>
+            Настройки подключения
+          </button>
+        )}
       </form>
     </div>
   );
