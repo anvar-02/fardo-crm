@@ -31,6 +31,12 @@ export function setToken(token: string | null) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -63,6 +69,11 @@ export async function api<T>(
   }
 
   const data = await response.json().catch(() => ({}));
+
+  if (response.status === 401 && path !== "/auth/login" && unauthorizedHandler) {
+    unauthorizedHandler();
+  }
+
   if (!response.ok) {
     throw new ApiError(data.message ?? "Ошибка запроса", response.status, data.code);
   }

@@ -1,6 +1,20 @@
-import { useEffect, useState } from "react";
-import { api, ApiError, getToken, roleNames, setApiBase, setToken, type User } from "./api";
+import { useCallback, useEffect, useState } from "react";
+import { HashRouter, Route, Routes } from "react-router-dom";
+import {
+  api,
+  ApiError,
+  getToken,
+  setApiBase,
+  setToken,
+  setUnauthorizedHandler,
+  type User,
+} from "./api";
+import ChangePassword from "./ChangePassword";
+import Layout from "./Layout";
 import Login from "./Login";
+import { Dashboard, NotFound, Placeholder } from "./pages/Common";
+import Users from "./pages/Users";
+import { navItems } from "./permissions";
 import ServerSetup from "./ServerSetup";
 
 export default function App() {
@@ -9,6 +23,16 @@ export default function App() {
   const [showSetup, setShowSetup] = useState(false);
   const [serverUrl, setServerUrl] = useState("");
   const [canConfigure, setCanConfigure] = useState(false);
+
+  const logout = useCallback(() => {
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   useEffect(() => {
     async function init() {
@@ -40,11 +64,6 @@ export default function App() {
     init();
   }, []);
 
-  function logout() {
-    setToken(null);
-    setUser(null);
-  }
-
   if (checking) return <div className="center-message">Загрузка…</div>;
 
   if (showSetup) {
@@ -71,24 +90,33 @@ export default function App() {
     );
   }
 
+  if (user.mustChangePassword) {
+    return (
+      <ChangePassword
+        user={user}
+        onDone={() => setUser({ ...user, mustChangePassword: false })}
+        onLogout={logout}
+      />
+    );
+  }
+
+  const sections = navItems.filter((item) => item.path !== "/" && item.roles.includes(user.role));
+
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-bold">Fardo</span> Consulting
-        </div>
-        <div className="topbar-user">
-          <span>{user.fullName}</span>
-          <span className="role-badge">{roleNames[user.role]}</span>
-          <button className="btn-secondary" onClick={logout}>
-            Выйти
-          </button>
-        </div>
-      </header>
-      <main className="content">
-        <h1>Добро пожаловать, {user.fullName}</h1>
-        <p className="muted">Здесь появятся разделы программы.</p>
-      </main>
-    </div>
+    <HashRouter>
+      <Routes>
+        <Route element={<Layout user={user} onLogout={logout} />}>
+          <Route index element={<Dashboard user={user} />} />
+          {sections.map((item) =>
+            item.path === "/users" ? (
+              <Route key={item.path} path={item.path} element={<Users currentUser={user} />} />
+            ) : (
+              <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />
+            )
+          )}
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </HashRouter>
   );
 }

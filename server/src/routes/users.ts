@@ -5,7 +5,11 @@ import { requireAuth, requirePasswordChanged, requireRole, ROLES } from "../auth
 import { asyncHandler } from "../http.js";
 
 export const usersRouter = Router();
-usersRouter.use(requireAuth, requirePasswordChanged, requireRole("admin"));
+usersRouter.use(requireAuth, requirePasswordChanged);
+usersRouter.use((req, res, next) => {
+  if (req.method === "GET") return requireRole("admin", "director")(req, res, next);
+  return requireRole("admin")(req, res, next);
+});
 
 const LOGIN_PATTERN = /^[a-z0-9._-]{3,50}$/;
 const SELECT_FIELDS =
