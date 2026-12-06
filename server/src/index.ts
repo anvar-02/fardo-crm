@@ -7,6 +7,7 @@ import { categoriesRouter, legalFormsRouter, paymentMethodsRouter } from "./rout
 import { servicesRouter } from "./routes/services.js";
 import { clientsRouter } from "./routes/clients.js";
 import { dealsRouter } from "./routes/deals.js";
+import { contractsRouter } from "./routes/contracts.js";
 import cors from "cors";
 
 const app = express();
@@ -31,6 +32,7 @@ app.use("/api/payment-methods", paymentMethodsRouter);
 app.use("/api/services", servicesRouter);
 app.use("/api/clients", clientsRouter);
 app.use("/api/deals", dealsRouter);
+app.use("/api/contracts", contractsRouter);
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error(error);
   res.status(500).json({ message: "Ошибка сервера" });

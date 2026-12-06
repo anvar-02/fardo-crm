@@ -1,5 +1,6 @@
 import { roleNames, type Role } from "./api";
 import { clientStatusNames, type ClientStatus } from "./clientTypes";
+import { contractStatusNames, type ContractStatus } from "./contractTypes";
 import { dealStatusNames, type DealStatus } from "./dealTypes";
 import { formatDate, formatMoney } from "./format";
 
@@ -24,10 +25,13 @@ export const actionNames: Record<string, string> = {
   end_sessions: "Завершение сеансов",
   change_password: "Смена пароля",
   submit: "Отправка на согласование",
-  approve: "Согласование",
+  approve: "Согласование / утверждение",
   return: "Возврат на доработку",
   reject: "Отклонение",
   close: "Закрытие",
+  cancel: "Отмена",
+  complete: "Завершение",
+  archive: "Архивирование",
 };
 
 export const fieldNames: Record<string, string> = {
@@ -55,6 +59,9 @@ export const fieldNames: Record<string, string> = {
   endDate: "Дата окончания",
   comment: "Комментарий",
   decisionComment: "Комментарий к решению",
+  number: "Номер",
+  billingDay: "День начисления",
+  paymentTermDays: "Срок оплаты",
 };
 
 export function formatChangeValue(field: string, value: unknown): string {
@@ -66,6 +73,7 @@ export function formatChangeValue(field: string, value: unknown): string {
       return (
         clientStatusNames[value as ClientStatus] ??
         dealStatusNames[value as DealStatus] ??
+        contractStatusNames[value as ContractStatus] ??
         String(value)
       );
     case "isActive":
@@ -78,6 +86,8 @@ export function formatChangeValue(field: string, value: unknown): string {
     case "price":
     case "standardPrice":
       return `${formatMoney(String(value))} TJS`;
+    case "paymentTermDays":
+      return `${value} дн.`;
     default:
       return String(value);
   }

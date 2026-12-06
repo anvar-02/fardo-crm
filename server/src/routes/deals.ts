@@ -542,6 +542,20 @@ dealsRouter.post(
       if ((action === "return" || action === "reject") && !comment) {
         return { error: { status: 400, message: "Укажите причину" } };
       }
+            if (action === "close") {
+        const open = await db.query(
+          "SELECT 1 FROM contracts WHERE deal_id = $1 AND status IN ('draft', 'pending', 'active')",
+          [id]
+        );
+        if (open.rows.length > 0) {
+          return {
+            error: {
+              status: 409,
+              message: "У сделки есть незавершённый договор. Сначала завершите или отмените его",
+            },
+          };
+        }
+      }
 
       let toStatus: string;
       let eventComment = comment;

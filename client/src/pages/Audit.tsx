@@ -37,7 +37,12 @@ interface Filters {
 }
 
 const PAGE_SIZE = 50;
-const ENTITY_FILTER_TYPES = ["user", "client", "deal"];
+const ENTITY_FILTER_TYPES = ["user", "client", "deal", "contract"];
+const ENTITY_ROUTES: Record<string, string> = {
+  client: "clients",
+  deal: "deals",
+  contract: "contracts",
+};
 
 function buildQuery(filters: Filters, offset: number): string {
   const params = new URLSearchParams();
@@ -226,10 +231,8 @@ export default function Audit() {
                     <td>{actionNames[e.action] ?? e.action}</td>
                     <td>
                       <div className="muted small">{entityTypeNames[e.entityType] ?? e.entityType}</div>
-                                            {(e.entityType === "client" || e.entityType === "deal") && e.entityId ? (
-                        <Link
-                          to={`/${e.entityType === "client" ? "clients" : "deals"}/${e.entityId}`}
-                        >
+                                                                  {ENTITY_ROUTES[e.entityType] && e.entityId ? (
+                        <Link to={`/${ENTITY_ROUTES[e.entityType]}/${e.entityId}`}>
                           {e.entityLabel}
                         </Link>
                       ) : (

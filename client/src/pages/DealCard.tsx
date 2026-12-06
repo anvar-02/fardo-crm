@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
-import { api, ApiError } from "../api";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { api, ApiError, type User } from "../api";
+import { contractStatusBadge, contractStatusNames, type Contract } from "../contractTypes";
 import {
   billingNames,
   dealActionButtons,
@@ -11,6 +12,7 @@ import {
   type DealAction,
   type DealEvent,
 } from "../dealTypes";
+import DecisionDialog from "../DecisionDialog";
 import { formatDate, formatMoney, formatTimestamp } from "../format";
 
 const dialogTitles: Partial<Record<DealAction, string>> = {
@@ -19,68 +21,16 @@ const dialogTitles: Partial<Record<DealAction, string>> = {
   reject: "Отклонить сделку",
 };
 
-function DecisionDialog({
-  action,
-  onClose,
-  onSubmit,
-}: {
-  action: DealAction;
-  onClose: () => void;
-  onSubmit: (comment: string) => Promise<void>;
-}) {
-  const required = action === "return" || action === "reject";
-  const [comment, setComment] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    setError("");
-    setSaving(true);
-    try {
-      await onSubmit(comment.trim());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Не удалось выполнить действие");
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="modal-backdrop">
-      <form className="modal" onSubmit={handleSubmit}>
-        <h2>{dialogTitles[action] ?? dealActionButtons[action]}</h2>
-
-        <label className="field">
-          <span>{required ? "Причина (обязательно)" : "Комментарий (необязательно)"}</span>
-          <textarea rows={4} value={comment} onChange={(e) => setComment(e.target.value)} autoFocus />
-        </label>
-
-        {error && <div className="error">{error}</div>}
-
-        <div className="modal-actions">
-          <button type="button" className="btn-outline" onClick={onClose}>
-            Отмена
-          </button>
-          <button
-            type="submit"
-            className={action === "reject" ? "btn-danger" : "btn-primary"}
-            disabled={saving || (required && !comment.trim())}
-          >
-            {saving ? "Сохранение…" : dealActionButtons[action]}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-export default function DealCard() {
+export default function DealCard({ currentUser }: { currentUser: User }) {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [deal, setDeal] = useState<Deal | null>(null);
   const [events, setEvents] = useState<DealEvent[]>([]);
+  const [contract, setContract] = useState<Contract | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState("");
   const [dialog, setDialog] = useState<DealAction | null>(null);
+  const [creatingContract, setCreatingContract] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -88,6 +38,9 @@ export default function DealCard() {
       setDeal(data.deal);
       setEvents(data.events);
       setError("");
+
+      const contracts = await api<{ contracts: Contract[] }>(`/contracts?dealId=${id}&limit=10`);
+      setContract(contracts.contracts.find((c) => c.status !== "cancelled") ?? null);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) setNotFound(true);
       else setError(e instanceof Error ? e.message : "Не удалось загрузить сделку");
@@ -119,6 +72,21 @@ export default function DealCard() {
     );
   }
 
+  async function createContract() {
+    setError("");
+    setCreatingContract(true);
+    try {
+      const data = await api<{ contract: Contract }>("/contracts", {
+        method: "POST",
+        body: { dealId: Number(id) },
+      });
+      navigate(`/contracts/${data.contract.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Не удалось создать договор");
+      setCreatingContract(false);
+    }
+  }
+
   if (notFound) {
     return (
       <>
@@ -134,6 +102,7 @@ export default function DealCard() {
   }
 
   const custom = deal.price !== deal.standardPrice;
+  const canCreateContract = currentUser.role === "admin" || currentUser.role === "manager";
   const actionClass = (action: DealAction) =>
     action === "submit" || action === "approve"
       ? "btn-primary"
@@ -217,7 +186,27 @@ export default function DealCard() {
 
       <div className="card">
         <h2 className="card-title">Договор</h2>
-        <p className="muted">Формирование договора из согласованной сделки появится на следующем этапе.</p>
+        {contract ? (
+          <p>
+            <Link to={`/contracts/${contract.id}`}>Договор {contract.number}</Link>{" "}
+            <span className={`badge ${contractStatusBadge[contract.status]}`}>
+              {contractStatusNames[contract.status]}
+            </span>
+          </p>
+        ) : deal.status === "approved" ? (
+          canCreateContract ? (
+            <>
+              <p className="muted">Сделка согласована. Теперь можно сформировать черновик договора.</p>
+              <button className="btn-primary" onClick={createContract} disabled={creatingContract}>
+                {creatingContract ? "Создание…" : "Сформировать договор"}
+              </button>
+            </>
+          ) : (
+            <p className="muted">Договор по этой сделке ещё не сформирован.</p>
+          )
+        ) : (
+          <p className="muted">Договор можно сформировать после согласования сделки.</p>
+        )}
       </div>
 
       <div className="card">
@@ -243,7 +232,10 @@ export default function DealCard() {
 
       {dialog && (
         <DecisionDialog
-          action={dialog}
+          title={dialogTitles[dialog] ?? dealActionButtons[dialog]}
+          confirmLabel={dealActionButtons[dialog]}
+          required={dialog === "return" || dialog === "reject"}
+          danger={dialog === "reject"}
           onClose={() => setDialog(null)}
           onSubmit={async (comment) => {
             await perform(dialog, comment);

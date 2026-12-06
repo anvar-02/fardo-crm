@@ -17,6 +17,9 @@ import ClientCard from "./pages/ClientCard";
 import ClientForm from "./pages/ClientForm";
 import Clients from "./pages/Clients";
 import { Dashboard, NotFound, Placeholder } from "./pages/Common";
+import ContractCard from "./pages/ContractCard";
+import ContractForm from "./pages/ContractForm";
+import Contracts from "./pages/Contracts";
 import DealCard from "./pages/DealCard";
 import DealForm from "./pages/DealForm";
 import Deals from "./pages/Deals";
@@ -108,14 +111,11 @@ export default function App() {
     );
   }
 
-  // Клиенты и сделки описаны отдельными маршрутами ниже,
+  // Клиенты, сделки и договоры описаны отдельными маршрутами ниже,
   // остальные разделы строятся из списка в permissions.ts.
+  const separate = ["/", "/clients", "/deals", "/contracts"];
   const sections = navItems.filter(
-    (item) =>
-      item.path !== "/" &&
-      item.path !== "/clients" &&
-      item.path !== "/deals" &&
-      item.roles.includes(user.role)
+    (item) => !separate.includes(item.path) && item.roles.includes(user.role)
   );
 
   return (
@@ -131,8 +131,12 @@ export default function App() {
 
           <Route path="deals" element={<Deals currentUser={user} />} />
           <Route path="deals/new" element={<DealForm currentUser={user} />} />
-          <Route path="deals/:id" element={<DealCard />} />
+          <Route path="deals/:id" element={<DealCard currentUser={user} />} />
           <Route path="deals/:id/edit" element={<DealForm currentUser={user} />} />
+
+          <Route path="contracts" element={<Contracts currentUser={user} />} />
+          <Route path="contracts/:id" element={<ContractCard />} />
+          <Route path="contracts/:id/edit" element={<ContractForm />} />
 
           {sections.map((item) => {
             if (item.path === "/users") {
