@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { pool } from "../db.js";
 import { requireAuth, signToken } from "../auth.js";
 import { asyncHandler } from "../http.js";
+import { writeAudit } from "../audit.js";
 
 export const authRouter = Router();
 
@@ -89,6 +90,13 @@ authRouter.post(
        RETURNING token_version`,
       [hash, req.user!.id]
     );
+    await writeAudit(pool, {
+      user: req.user!,
+      action: "change_password",
+      entityType: "user",
+      entityId: req.user!.id,
+      entityLabel: req.user!.login,
+    });
 
     res.json({ token: signToken(req.user!.id, updated.rows[0].token_version) });
   })

@@ -1,8 +1,10 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import { withTransaction } from "../db.js";
 import { pool } from "../db.js";
 import { requireAuth, requirePasswordChanged, requireRole, ROLES } from "../auth.js";
 import { asyncHandler } from "../http.js";
+import { diffFields, writeAudit } from "../audit.js";
 
 export const usersRouter = Router();
 usersRouter.use(requireAuth, requirePasswordChanged);
@@ -24,6 +26,16 @@ function toDto(row: any) {
     isActive: row.is_active,
     mustChangePassword: row.must_change_password,
     createdAt: row.created_at,
+  };
+}
+
+// Что попадает в журнал. Пароли и хэши сюда не входят.
+function auditSnapshot(row: any): Record<string, unknown> {
+  return {
+    login: row.login,
+    fullName: row.full_name,
+    role: row.role,
+    isActive: row.is_active,
   };
 }
 
@@ -63,13 +75,25 @@ usersRouter.post(
     const hash = await bcrypt.hash(password, 12);
 
     try {
-      const result = await pool.query(
-        `INSERT INTO users (login, full_name, password_hash, role, must_change_password)
-         VALUES ($1, $2, $3, $4, TRUE)
-         RETURNING ${SELECT_FIELDS}`,
-        [cleanLogin, fullName.trim(), hash, role]
-      );
-      res.status(201).json({ user: toDto(result.rows[0]) });
+      const created = await withTransaction(async (db) => {
+        const result = await db.query(
+          `INSERT INTO users (login, full_name, password_hash, role, must_change_password)
+           VALUES ($1, $2, $3, $4, TRUE)
+           RETURNING ${SELECT_FIELDS}`,
+          [cleanLogin, fullName.trim(), hash, role]
+        );
+        const row = result.rows[0];
+        await writeAudit(db, {
+          user: req.user!,
+          action: "create",
+          entityType: "user",
+          entityId: row.id,
+          entityLabel: row.login,
+          changes: diffFields({}, auditSnapshot(row), ["login", "fullName", "role"]),
+        });
+        return row;
+      });
+      res.status(201).json({ user: toDto(created) });
     } catch (error: any) {
       if (error.code === "23505") {
         res.status(409).json({ message: "Пользователь с таким логином уже существует" });
@@ -102,27 +126,64 @@ usersRouter.patch(
       res.status(400).json({ message: "Некорректный статус" });
       return;
     }
-    if (id === req.user!.id && ((role !== undefined && role !== req.user!.role) || isActive === false)) {
+    if (
+      id === req.user!.id &&
+      ((role !== undefined && role !== req.user!.role) || isActive === false)
+    ) {
       res.status(400).json({ message: "Нельзя менять собственную роль или блокировать себя" });
       return;
     }
 
-    const result = await pool.query(
-      `UPDATE users
-       SET full_name = COALESCE($1, full_name),
-           role = COALESCE($2, role),
-           is_active = COALESCE($3, is_active),
-           updated_at = now()
-       WHERE id = $4
-       RETURNING ${SELECT_FIELDS}`,
-      [fullName?.trim() ?? null, role ?? null, isActive ?? null, id]
-    );
+    const updated = await withTransaction(async (db) => {
+      const beforeResult = await db.query(
+        `SELECT ${SELECT_FIELDS} FROM users WHERE id = $1 FOR UPDATE`,
+        [id]
+      );
+      const before = beforeResult.rows[0];
+      if (!before) return null;
 
-    if (result.rows.length === 0) {
+      const afterResult = await db.query(
+        `UPDATE users
+         SET full_name = COALESCE($1, full_name),
+             role = COALESCE($2, role),
+             is_active = COALESCE($3, is_active),
+             updated_at = now()
+         WHERE id = $4
+         RETURNING ${SELECT_FIELDS}`,
+        [fullName?.trim() ?? null, role ?? null, isActive ?? null, id]
+      );
+      const after = afterResult.rows[0];
+
+      const changes = diffFields(auditSnapshot(before), auditSnapshot(after), [
+        "fullName",
+        "role",
+        "isActive",
+      ]);
+      const keys = Object.keys(changes);
+      if (keys.length > 0) {
+        let action = "update";
+        if (keys.length === 1 && keys[0] === "isActive") {
+          action = after.is_active ? "unblock" : "block";
+        } else if (keys.length === 1 && keys[0] === "role") {
+          action = "change_role";
+        }
+        await writeAudit(db, {
+          user: req.user!,
+          action,
+          entityType: "user",
+          entityId: id,
+          entityLabel: after.login,
+          changes,
+        });
+      }
+      return after;
+    });
+
+    if (!updated) {
       res.status(404).json({ message: "Пользователь не найден" });
       return;
     }
-    res.json({ user: toDto(result.rows[0]) });
+    res.json({ user: toDto(updated) });
   })
 );
 
@@ -142,16 +203,29 @@ usersRouter.post(
     }
 
     const hash = await bcrypt.hash(password, 12);
-    const result = await pool.query(
-      `UPDATE users
-       SET password_hash = $1, must_change_password = TRUE,
-           token_version = token_version + 1, updated_at = now()
-       WHERE id = $2
-       RETURNING id`,
-      [hash, id]
-    );
+    const target = await withTransaction(async (db) => {
+      const result = await db.query(
+        `UPDATE users
+         SET password_hash = $1, must_change_password = TRUE,
+             token_version = token_version + 1, updated_at = now()
+         WHERE id = $2
+         RETURNING id, login`,
+        [hash, id]
+      );
+      const row = result.rows[0];
+      if (row) {
+        await writeAudit(db, {
+          user: req.user!,
+          action: "reset_password",
+          entityType: "user",
+          entityId: row.id,
+          entityLabel: row.login,
+        });
+      }
+      return row;
+    });
 
-    if (result.rows.length === 0) {
+    if (!target) {
       res.status(404).json({ message: "Пользователь не найден" });
       return;
     }
@@ -169,13 +243,26 @@ usersRouter.post(
       return;
     }
 
-    const result = await pool.query(
-      `UPDATE users SET token_version = token_version + 1, updated_at = now()
-       WHERE id = $1 RETURNING id`,
-      [id]
-    );
+    const target = await withTransaction(async (db) => {
+      const result = await db.query(
+        `UPDATE users SET token_version = token_version + 1, updated_at = now()
+         WHERE id = $1 RETURNING id, login`,
+        [id]
+      );
+      const row = result.rows[0];
+      if (row) {
+        await writeAudit(db, {
+          user: req.user!,
+          action: "end_sessions",
+          entityType: "user",
+          entityId: row.id,
+          entityLabel: row.login,
+        });
+      }
+      return row;
+    });
 
-    if (result.rows.length === 0) {
+    if (!target) {
       res.status(404).json({ message: "Пользователь не найден" });
       return;
     }
