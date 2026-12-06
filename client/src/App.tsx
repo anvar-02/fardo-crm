@@ -20,6 +20,9 @@ import ServerSetup from "./ServerSetup";
 import ClientCard from "./pages/ClientCard";
 import ClientForm from "./pages/ClientForm";
 import Clients from "./pages/Clients";
+import DealCard from "./pages/DealCard";
+import DealForm from "./pages/DealForm";
+import Deals from "./pages/Deals";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -104,19 +107,40 @@ export default function App() {
     );
   }
 
-  const sections = navItems.filter((item) => item.path !== "/" && item.roles.includes(user.role));
+    const sections = navItems.filter(
+    (item) =>
+      item.path !== "/" &&
+      item.path !== "/clients" &&
+      item.path !== "/deals" &&
+      item.roles.includes(user.role)
+  );
 
   return (
     <HashRouter>
       <Routes>
         <Route element={<Layout user={user} onLogout={logout} />}>
           <Route index element={<Dashboard user={user} />} />
+          <Route path="clients" element={<Clients currentUser={user} />} />
+          <Route path="clients/new" element={<ClientForm currentUser={user} />} />
+          <Route path="clients/:id" element={<ClientCard currentUser={user} />} />
+          <Route path="clients/:id/edit" element={<ClientForm currentUser={user} />} />
+          <Route path="deals" element={<Deals currentUser={user} />} />
+          <Route path="deals/new" element={<DealForm currentUser={user} />} />
+          <Route path="deals/:id" element={<DealCard />} />
+          <Route path="deals/:id/edit" element={<DealForm currentUser={user} />} />
+          
             {sections.map((item) => {
               if (item.path === "/users") {
                 return <Route key={item.path} path={item.path} element={<Users currentUser={user} />} />;
               }
               if (item.path === "/references") {
                 return <Route key={item.path} path={item.path} element={<References currentUser={user} />} />;
+              }
+              if (item.path === "/clients") {
+                return <Route key={item.path} path={item.path} element={<Clients currentUser={user} />} />;
+              }
+              if (item.path === "/deals") {
+                return <Route key={item.path} path={item.path} element={<Deals currentUser={user} />} />;
               }
               return <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />;
             })}

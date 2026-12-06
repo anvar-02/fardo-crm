@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, type User } from "../api";
 import {
   clientStatusNames,
@@ -55,6 +55,7 @@ export default function ClientForm({ currentUser }: { currentUser: User }) {
   const { id } = useParams();
   const editing = id !== undefined;
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isAdmin = currentUser.role === "admin";
 
   const [type, setType] = useState<ClientType>("individual");
@@ -157,7 +158,11 @@ export default function ClientForm({ currentUser }: { currentUser: User }) {
       const data = editing
         ? await api<{ client: Client }>(`/clients/${id}`, { method: "PATCH", body })
         : await api<{ client: Client }>("/clients", { method: "POST", body });
-      navigate(`/clients/${data.client.id}`);
+            if (!editing && searchParams.get("next") === "deal") {
+        navigate(`/deals/new?clientId=${data.client.id}`);
+      } else {
+        navigate(`/clients/${data.client.id}`);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Не удалось сохранить клиента");
       setSaving(false);

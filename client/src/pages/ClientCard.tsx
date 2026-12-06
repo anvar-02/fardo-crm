@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, ApiError } from "../api";
+import { api, ApiError, type User } from "../api";
 import {
   clientStatusBadge,
   clientStatusNames,
@@ -8,11 +8,13 @@ import {
   type Client,
   type ClientStatus,
 } from "../clientTypes";
-import { formatDate, formatTimestamp } from "../format";
+import { dealStatusBadge, dealStatusNames, type Deal } from "../dealTypes";
+import { formatDate, formatMoney, formatTimestamp } from "../format";
 
-export default function ClientCard() {
+export default function ClientCard({ currentUser }: { currentUser: User }) {
   const { id } = useParams();
   const [client, setClient] = useState<Client | null>(null);
+  const [deals, setDeals] = useState<Deal[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState("");
 
@@ -21,6 +23,8 @@ export default function ClientCard() {
       const data = await api<{ client: Client }>(`/clients/${id}`);
       setClient(data.client);
       setError("");
+      const dealsData = await api<{ deals: Deal[] }>(`/deals?clientId=${id}&limit=100`);
+      setDeals(dealsData.deals);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) setNotFound(true);
       else setError(e instanceof Error ? e.message : "Не удалось загрузить клиента");
@@ -62,6 +66,8 @@ export default function ClientCard() {
   }
 
   const isLegal = client.type === "legal";
+  const canCreateDeal = client.canEdit && client.status !== "archived";
+  const canSeeHistory = currentUser.role === "admin" || currentUser.role === "director";
 
   return (
     <>
@@ -132,12 +138,56 @@ export default function ClientCard() {
         </dl>
       </div>
 
-      <div className="card">
-        <h2 className="card-title">Связанные данные</h2>
-        <p className="muted">
-          Сделки, договоры, документы, начисления, оплаты и долг клиента появятся здесь по мере
-          разработки соответствующих разделов.
+      {canSeeHistory && (
+        <p>
+          <Link to={`/audit?entityType=client&entityId=${client.id}`}>История изменений клиента</Link>
         </p>
+      )}
+
+      <div className="card">
+        <div className="page-header">
+          <h2 className="card-title">Сделки</h2>
+          {canCreateDeal && (
+            <Link className="btn-primary btn-link" to={`/deals/new?clientId=${client.id}`}>
+              Создать сделку
+            </Link>
+          )}
+        </div>
+        {deals.length === 0 ? (
+          <p className="muted">У клиента пока нет сделок.</p>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>№</th>
+                <th>Услуга</th>
+                <th className="num">Цена, TJS</th>
+                <th>Статус</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deals.map((d) => (
+                <tr key={d.id}>
+                  <td>
+                    <Link to={`/deals/${d.id}`}>№{d.id}</Link>
+                  </td>
+                  <td>{d.serviceName}</td>
+                  <td className="num">{formatMoney(d.price)}</td>
+                  <td>
+                    <span className={`badge ${dealStatusBadge[d.status]}`}>
+                      {dealStatusNames[d.status]}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="card">
+        <h2 className="card-title">Договоры, документы, начисления и оплаты</h2>
+        <p className="muted">Эти разделы появятся здесь по мере разработки.</p>
       </div>
     </>
   );

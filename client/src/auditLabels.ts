@@ -1,0 +1,84 @@
+import { roleNames, type Role } from "./api";
+import { clientStatusNames, type ClientStatus } from "./clientTypes";
+import { dealStatusNames, type DealStatus } from "./dealTypes";
+import { formatDate, formatMoney } from "./format";
+
+export const entityTypeNames: Record<string, string> = {
+  user: "Пользователь",
+  client: "Клиент",
+  deal: "Сделка",
+  contract: "Договор",
+  charge: "Начисление",
+  payment: "Оплата",
+  template: "Шаблон",
+};
+
+export const actionNames: Record<string, string> = {
+  create: "Создание",
+  update: "Изменение",
+  status_change: "Смена статуса",
+  block: "Блокировка",
+  unblock: "Разблокировка",
+  change_role: "Смена роли",
+  reset_password: "Сброс пароля",
+  end_sessions: "Завершение сеансов",
+  change_password: "Смена пароля",
+  submit: "Отправка на согласование",
+  approve: "Согласование",
+  return: "Возврат на доработку",
+  reject: "Отклонение",
+  close: "Закрытие",
+};
+
+export const fieldNames: Record<string, string> = {
+  login: "Логин",
+  fullName: "ФИО",
+  role: "Роль",
+  isActive: "Статус",
+  name: "Название / ФИО",
+  legalFormName: "ОПФ",
+  headName: "Руководитель",
+  inn: "ИНН",
+  passportIssuedAt: "Паспорт, дата выдачи",
+  passportExpiresAt: "Паспорт, действителен до",
+  address: "Адрес",
+  phone: "Телефон",
+  email: "Email",
+  status: "Статус",
+  managers: "Ответственные менеджеры",
+  clientName: "Клиент",
+  serviceName: "Услуга",
+  standardPrice: "Стандартная цена",
+  price: "Цена",
+  priceComment: "Комментарий к цене",
+  startDate: "Дата начала",
+  endDate: "Дата окончания",
+  comment: "Комментарий",
+  decisionComment: "Комментарий к решению",
+};
+
+export function formatChangeValue(field: string, value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  switch (field) {
+    case "role":
+      return roleNames[value as Role] ?? String(value);
+    case "status":
+      return (
+        clientStatusNames[value as ClientStatus] ??
+        dealStatusNames[value as DealStatus] ??
+        String(value)
+      );
+    case "isActive":
+      return value ? "Активен" : "Заблокирован";
+    case "passportIssuedAt":
+    case "passportExpiresAt":
+    case "startDate":
+    case "endDate":
+      return formatDate(String(value));
+    case "price":
+    case "standardPrice":
+      return `${formatMoney(String(value))} TJS`;
+    default:
+      return String(value);
+  }
+}
