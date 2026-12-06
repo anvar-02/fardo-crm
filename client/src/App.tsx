@@ -12,17 +12,18 @@ import {
 import ChangePassword from "./ChangePassword";
 import Layout from "./Layout";
 import Login from "./Login";
-import { Dashboard, NotFound, Placeholder } from "./pages/Common";
-import Users from "./pages/Users";
-import References from "./pages/References";
-import { navItems } from "./permissions";
-import ServerSetup from "./ServerSetup";
+import Audit from "./pages/Audit";
 import ClientCard from "./pages/ClientCard";
 import ClientForm from "./pages/ClientForm";
 import Clients from "./pages/Clients";
+import { Dashboard, NotFound, Placeholder } from "./pages/Common";
 import DealCard from "./pages/DealCard";
 import DealForm from "./pages/DealForm";
 import Deals from "./pages/Deals";
+import References from "./pages/References";
+import Users from "./pages/Users";
+import { navItems } from "./permissions";
+import ServerSetup from "./ServerSetup";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -107,7 +108,9 @@ export default function App() {
     );
   }
 
-    const sections = navItems.filter(
+  // Клиенты и сделки описаны отдельными маршрутами ниже,
+  // остальные разделы строятся из списка в permissions.ts.
+  const sections = navItems.filter(
     (item) =>
       item.path !== "/" &&
       item.path !== "/clients" &&
@@ -120,30 +123,34 @@ export default function App() {
       <Routes>
         <Route element={<Layout user={user} onLogout={logout} />}>
           <Route index element={<Dashboard user={user} />} />
+
           <Route path="clients" element={<Clients currentUser={user} />} />
           <Route path="clients/new" element={<ClientForm currentUser={user} />} />
           <Route path="clients/:id" element={<ClientCard currentUser={user} />} />
           <Route path="clients/:id/edit" element={<ClientForm currentUser={user} />} />
+
           <Route path="deals" element={<Deals currentUser={user} />} />
           <Route path="deals/new" element={<DealForm currentUser={user} />} />
           <Route path="deals/:id" element={<DealCard />} />
           <Route path="deals/:id/edit" element={<DealForm currentUser={user} />} />
-          
-            {sections.map((item) => {
-              if (item.path === "/users") {
-                return <Route key={item.path} path={item.path} element={<Users currentUser={user} />} />;
-              }
-              if (item.path === "/references") {
-                return <Route key={item.path} path={item.path} element={<References currentUser={user} />} />;
-              }
-              if (item.path === "/clients") {
-                return <Route key={item.path} path={item.path} element={<Clients currentUser={user} />} />;
-              }
-              if (item.path === "/deals") {
-                return <Route key={item.path} path={item.path} element={<Deals currentUser={user} />} />;
-              }
-              return <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />;
-            })}
+
+          {sections.map((item) => {
+            if (item.path === "/users") {
+              return <Route key={item.path} path={item.path} element={<Users currentUser={user} />} />;
+            }
+            if (item.path === "/references") {
+              return (
+                <Route key={item.path} path={item.path} element={<References currentUser={user} />} />
+              );
+            }
+            if (item.path === "/audit") {
+              return <Route key={item.path} path={item.path} element={<Audit />} />;
+            }
+            return (
+              <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />
+            );
+          })}
+
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
