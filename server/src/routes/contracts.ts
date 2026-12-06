@@ -5,6 +5,7 @@ import { requireAuth, requirePasswordChanged, requireRole, type AuthUser } from 
 import { asyncHandler } from "../http.js";
 import { nextNumber } from "../numbering.js";
 import { parseDate } from "../validation.js";
+import { notifyDealTeam, notifyRoles } from "../notifications.js";
 
 export const contractsRouter = Router();
 contractsRouter.use(requireAuth, requirePasswordChanged);
@@ -601,6 +602,43 @@ contractsRouter.post(
         entityLabel: contractLabel(after),
         changes,
       });
+            const link = `/contracts/${id}`;
+      const label = `Договор ${after.number}, ${after.client_name}`;
+      if (action === "submit") {
+        await notifyRoles(
+          db,
+          ["director"],
+          {
+            type: "contract_pending",
+            title: "Договор ожидает согласования",
+            body: label,
+            link,
+            entityType: "contract",
+            entityId: id,
+          },
+          user.id
+        );
+      } else if (action === "approve" || action === "return" || action === "cancel") {
+        const titles: Record<string, string> = {
+          approve: "Договор утверждён",
+          return: "Договор возвращён на доработку",
+          cancel: "Договор отменён",
+        };
+        await notifyDealTeam(
+          db,
+          after.deal_id,
+          {
+            type: `contract_${action}`,
+            title: titles[action],
+            body: comment ? `${label}. ${comment}` : label,
+            link,
+            entityType: "contract",
+            entityId: id,
+          },
+          user.id,
+          [after.created_by]
+        );
+      }
       return { ok: true };
     });
 

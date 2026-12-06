@@ -27,6 +27,7 @@ import References from "./pages/References";
 import Users from "./pages/Users";
 import { navItems } from "./permissions";
 import ServerSetup from "./ServerSetup";
+import Notifications from "./pages/Notifications";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -137,6 +138,7 @@ export default function App() {
           <Route path="contracts" element={<Contracts currentUser={user} />} />
           <Route path="contracts/:id" element={<ContractCard />} />
           <Route path="contracts/:id/edit" element={<ContractForm />} />
+          <Route path="notifications" element={<Notifications />} />
 
           {sections.map((item) => {
             if (item.path === "/users") {

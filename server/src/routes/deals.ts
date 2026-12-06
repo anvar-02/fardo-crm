@@ -4,6 +4,7 @@ import { diffFields, writeAudit, type Db } from "../audit.js";
 import { requireAuth, requirePasswordChanged, requireRole, type AuthUser } from "../auth.js";
 import { asyncHandler } from "../http.js";
 import { money, parseDate, PRICE_PATTERN, validManagerIds } from "../validation.js";
+import { notifyDealTeam, notifyRoles } from "../notifications.js";
 
 export const dealsRouter = Router();
 dealsRouter.use(requireAuth, requirePasswordChanged);
@@ -630,6 +631,42 @@ dealsRouter.post(
         entityLabel: dealLabel(after),
         changes,
       });
+            const link = `/deals/${id}`;
+      const label = `Сделка №${id}, ${after.client_name}`;
+      if (action === "submit" && toStatus === "pending") {
+        await notifyRoles(
+          db,
+          ["director"],
+          {
+            type: "deal_pending",
+            title: "Сделка ожидает согласования цены",
+            body: label,
+            link,
+            entityType: "deal",
+            entityId: id,
+          },
+          user.id
+        );
+      } else if (action === "approve" || action === "return" || action === "reject") {
+        const titles: Record<string, string> = {
+          approve: "Сделка согласована",
+          return: "Сделка возвращена на доработку",
+          reject: "Сделка отклонена",
+        };
+        await notifyDealTeam(
+          db,
+          id,
+          {
+            type: `deal_${action}`,
+            title: titles[action],
+            body: comment ? `${label}. ${comment}` : label,
+            link,
+            entityType: "deal",
+            entityId: id,
+          },
+          user.id
+        );
+      }
       return { ok: true };
     });
 

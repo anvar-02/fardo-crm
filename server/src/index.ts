@@ -1,14 +1,21 @@
 import "dotenv/config";
+import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { pool } from "./db.js";
+import { checkExpiringContracts } from "./jobs.js";
+import { auditRouter } from "./routes/audit.js";
 import { authRouter } from "./routes/auth.js";
-import { usersRouter } from "./routes/users.js";
-import { categoriesRouter, legalFormsRouter, paymentMethodsRouter } from "./routes/references.js";
-import { servicesRouter } from "./routes/services.js";
 import { clientsRouter } from "./routes/clients.js";
-import { dealsRouter } from "./routes/deals.js";
 import { contractsRouter } from "./routes/contracts.js";
-import cors from "cors";
+import { dealsRouter } from "./routes/deals.js";
+import { notificationsRouter } from "./routes/notifications.js";
+import {
+  categoriesRouter,
+  legalFormsRouter,
+  paymentMethodsRouter,
+} from "./routes/references.js";
+import { servicesRouter } from "./routes/services.js";
+import { usersRouter } from "./routes/users.js";
 
 const app = express();
 app.use(cors());
@@ -31,8 +38,11 @@ app.use("/api/legal-forms", legalFormsRouter);
 app.use("/api/payment-methods", paymentMethodsRouter);
 app.use("/api/services", servicesRouter);
 app.use("/api/clients", clientsRouter);
+app.use("/api/audit", auditRouter);
 app.use("/api/deals", dealsRouter);
 app.use("/api/contracts", contractsRouter);
+app.use("/api/notifications", notificationsRouter);
+
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error(error);
   res.status(500).json({ message: "Ошибка сервера" });
@@ -42,3 +52,15 @@ const port = Number(process.env.PORT) || 3001;
 app.listen(port, () => {
   console.log(`Сервер запущен: http://localhost:${port}`);
 });
+
+// Фоновые задачи: при запуске и далее раз в час.
+async function runJobs() {
+  try {
+    await checkExpiringContracts();
+  } catch (error) {
+    console.error("Фоновая проверка завершилась ошибкой:", error);
+  }
+}
+
+runJobs();
+setInterval(runJobs, 60 * 60 * 1000);
