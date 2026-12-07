@@ -15,6 +15,7 @@ import { billingNames } from "../dealTypes";
 import DecisionDialog from "../DecisionDialog";
 import { formatDate, formatMoney, formatTimestamp } from "../format";
 import ContractDocuments from "./ContractDocuments";
+import ContractCharges from "./ContractCharges";
 
 const dialogTitles: Partial<Record<ContractAction, string>> = {
   approve: "Утвердить договор",
@@ -182,11 +183,11 @@ export default function ContractCard({ currentUser }: { currentUser: User }) {
 
       <ContractDocuments contract={contract} currentUser={currentUser} />
 
+      <ContractCharges contractId={contract.id} />
+
       <div className="card">
-        <h2 className="card-title">Подписанный скан и начисления</h2>
-        <p className="muted">
-          Загрузка подписанного скана и начисления по договору появятся на следующих этапах.
-        </p>
+        <h2 className="card-title">Подписанный скан</h2>
+        <p className="muted">Загрузка подписанного скана появится на следующем этапе.</p>
       </div>
 
       <div className="card">

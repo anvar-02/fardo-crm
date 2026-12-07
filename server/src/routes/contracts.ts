@@ -6,6 +6,7 @@ import { asyncHandler } from "../http.js";
 import { nextNumber } from "../numbering.js";
 import { parseDate } from "../validation.js";
 import { notifyDealTeam, notifyRoles } from "../notifications.js";
+import { generateChargesForContract } from "../finance.js";
 
 export const contractsRouter = Router();
 contractsRouter.use(requireAuth, requirePasswordChanged);
@@ -589,6 +590,10 @@ contractsRouter.post(
       }
 
       await addEvent(db, id, user, action, before.status, toStatus, comment);
+        if (action === "approve") {
+        // Разовое начисление (и текущие месячные) появляются сразу после утверждения.
+        await generateChargesForContract(db, id);
+      }
 
       const after = await loadContract(id, db);
       const changes = diffFields(auditSnapshot(before), auditSnapshot(after), ["status"]);

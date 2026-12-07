@@ -68,6 +68,11 @@ export const fieldNames: Record<string, string> = {
   fileName: "Файл",
   note: "Комментарий к версии",
   document: "Документ",
+  contractNumber: "Договор",
+  period: "Период",
+  chargeDate: "Дата начисления",
+  dueDate: "Срок оплаты",
+  amount: "Сумма",
 };
 
 export function formatChangeValue(field: string, value: unknown): string {
@@ -76,6 +81,7 @@ export function formatChangeValue(field: string, value: unknown): string {
     case "role":
       return roleNames[value as Role] ?? String(value);
     case "status":
+      if (value === "cancelled") return "Отменено";
       return (
         clientStatusNames[value as ClientStatus] ??
         dealStatusNames[value as DealStatus] ??
@@ -88,9 +94,13 @@ export function formatChangeValue(field: string, value: unknown): string {
     case "passportExpiresAt":
     case "startDate":
     case "endDate":
+    case "period":
+    case "chargeDate":
+    case "dueDate":
       return formatDate(String(value));
     case "price":
     case "standardPrice":
+    case "amount":
       return `${formatMoney(String(value))} TJS`;
     case "paymentTermDays":
       return `${value} дн.`;

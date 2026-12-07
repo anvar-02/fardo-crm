@@ -25,3 +25,30 @@ export function formatTimestamp(iso: string): string {
     minute: "2-digit",
   });
 }
+
+
+const MONTHS = [
+  "январь",
+  "февраль",
+  "март",
+  "апрель",
+  "май",
+  "июнь",
+  "июль",
+  "август",
+  "сентябрь",
+  "октябрь",
+  "ноябрь",
+  "декабрь",
+];
+
+// "2026-12-01" -> "декабрь 2026"
+export function formatPeriod(iso: string): string {
+  const [year, month] = iso.split("-");
+  return `${MONTHS[Number(month) - 1]} ${year}`;
+}
+
+// Сегодняшняя дата по времени Душанбе в виде "2026-12-07".
+export function todayDushanbe(): string {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Dushanbe" });
+}

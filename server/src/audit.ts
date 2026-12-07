@@ -4,7 +4,7 @@ import type { AuthUser } from "./auth.js";
 export type Db = { query: (text: string, values?: any[]) => Promise<any> };
 
 export interface AuditEntry {
-  user: AuthUser;
+  user: AuthUser | null; // null: действие выполнила система (фоновая задача)
   action: string;
   entityType: string;
   entityId?: number | null;
@@ -17,8 +17,8 @@ export async function writeAudit(db: Db, entry: AuditEntry): Promise<void> {
     `INSERT INTO audit_log (user_id, user_name, action, entity_type, entity_id, entity_label, changes)
      VALUES ($1, $2, $3, $4, $5, $6, $7)`,
     [
-      entry.user.id,
-      `${entry.user.fullName} (${entry.user.login})`,
+      entry.user?.id ?? null,
+      entry.user ? `${entry.user.fullName} (${entry.user.login})` : "Система",
       entry.action,
       entry.entityType,
       entry.entityId ?? null,

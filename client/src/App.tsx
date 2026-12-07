@@ -29,6 +29,8 @@ import { navItems } from "./permissions";
 import ServerSetup from "./ServerSetup";
 import Notifications from "./pages/Notifications";
 import Templates from "./pages/Templates";
+import Billing from "./pages/Billing";
+import ChargeCard from "./pages/ChargeCard";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -115,7 +117,7 @@ export default function App() {
 
   // Клиенты, сделки и договоры описаны отдельными маршрутами ниже,
   // остальные разделы строятся из списка в permissions.ts.
-  const separate = ["/", "/clients", "/deals", "/contracts"];
+  const separate = ["/", "/clients", "/deals", "/contracts", "/billing"];
   const sections = navItems.filter(
     (item) => !separate.includes(item.path) && item.roles.includes(user.role)
   );
@@ -137,8 +139,10 @@ export default function App() {
           <Route path="deals/:id/edit" element={<DealForm currentUser={user} />} />
 
           <Route path="contracts" element={<Contracts currentUser={user} />} />
-                    <Route path="contracts/:id" element={<ContractCard currentUser={user} />} />
+          <Route path="contracts/:id" element={<ContractCard currentUser={user} />} />
           <Route path="contracts/:id/edit" element={<ContractForm />} />
+          <Route path="billing" element={<Billing currentUser={user} />} />
+          <Route path="billing/:id" element={<ChargeCard />} />
           <Route path="notifications" element={<Notifications />} />
 
           {sections.map((item) => {

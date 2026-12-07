@@ -1,4 +1,5 @@
 import { pool, withTransaction } from "./db.js";
+import { generateChargesForContract } from "./finance.js";
 import { notifyDealTeam, notifyRoles } from "./notifications.js";
 
 // Договоры, до окончания которых осталось не больше заданного числа дней
@@ -32,4 +33,35 @@ export async function checkExpiringContracts(): Promise<number> {
     });
   }
   return result.rows.length;
+}
+
+// Создаёт недостающие начисления по всем активным договорам.
+// Каждый договор обрабатывается отдельной транзакцией: ошибка одного не останавливает остальные.
+// Результат записывается в job_runs, только если что-то создано или произошла ошибка.
+export async function generateAllCharges(): Promise<number> {
+  const started = new Date();
+  const contracts = await pool.query("SELECT id FROM contracts WHERE status = 'active'");
+
+  let created = 0;
+  const failures: string[] = [];
+
+  for (const row of contracts.rows) {
+    try {
+      const ids = await withTransaction((db) => generateChargesForContract(db, row.id));
+      created += ids.length;
+    } catch (error) {
+      console.error(`Начисления по договору ${row.id}:`, error);
+      failures.push(`Договор ${row.id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  if (created > 0 || failures.length > 0) {
+    const details = [`Создано начислений: ${created}`, ...failures].join("\n");
+    await pool.query(
+      `INSERT INTO job_runs (job, started_at, finished_at, ok, details)
+       VALUES ('charges', $1, now(), $2, $3)`,
+      [started, failures.length === 0, details]
+    );
+  }
+  return created;
 }
