@@ -18,6 +18,7 @@ export const navItems: NavItem[] = [
   { path: "/payments", label: "Оплаты и долги", roles: ALL },
   { path: "/reports", label: "Отчёты", roles: ALL },
   { path: "/references", label: "Справочники и услуги", roles: ALL },
+  { path: "/templates", label: "Шаблоны документов", roles: ["admin"] },
   { path: "/import", label: "Импорт", roles: ["admin", "director"] },
   { path: "/audit", label: "Журнал действий", roles: ["admin", "director"] },
   { path: "/users", label: "Пользователи", roles: ["admin", "director"] },

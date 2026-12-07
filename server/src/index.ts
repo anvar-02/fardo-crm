@@ -8,6 +8,7 @@ import { authRouter } from "./routes/auth.js";
 import { clientsRouter } from "./routes/clients.js";
 import { contractsRouter } from "./routes/contracts.js";
 import { dealsRouter } from "./routes/deals.js";
+import { documentsRouter } from "./routes/documents.js";
 import { notificationsRouter } from "./routes/notifications.js";
 import {
   categoriesRouter,
@@ -15,6 +16,7 @@ import {
   paymentMethodsRouter,
 } from "./routes/references.js";
 import { servicesRouter } from "./routes/services.js";
+import { templatesRouter } from "./routes/templates.js";
 import { usersRouter } from "./routes/users.js";
 
 const app = express();
@@ -42,8 +44,16 @@ app.use("/api/audit", auditRouter);
 app.use("/api/deals", dealsRouter);
 app.use("/api/contracts", contractsRouter);
 app.use("/api/notifications", notificationsRouter);
+app.use("/api/templates", templatesRouter);
+app.use("/api/documents", documentsRouter);
 
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  const status =
+    typeof error === "object" && error !== null ? (error as { status?: number }).status : undefined;
+  if (status === 413) {
+    res.status(413).json({ message: "Файл слишком большой (не больше 10 МБ)" });
+    return;
+  }
   console.error(error);
   res.status(500).json({ message: "Ошибка сервера" });
 });

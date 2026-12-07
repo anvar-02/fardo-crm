@@ -32,6 +32,8 @@ export const actionNames: Record<string, string> = {
   cancel: "Отмена",
   complete: "Завершение",
   archive: "Архивирование",
+  upload: "Загрузка шаблона",
+  generate_document: "Формирование документа",
 };
 
 export const fieldNames: Record<string, string> = {
@@ -62,6 +64,10 @@ export const fieldNames: Record<string, string> = {
   number: "Номер",
   billingDay: "День начисления",
   paymentTermDays: "Срок оплаты",
+  version: "Версия",
+  fileName: "Файл",
+  note: "Комментарий к версии",
+  document: "Документ",
 };
 
 export function formatChangeValue(field: string, value: unknown): string {

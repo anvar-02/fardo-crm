@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, ApiError } from "../api";
+import { api, ApiError, type User } from "../api";
 import {
   contractActionButtons,
   contractEventNames,
@@ -14,6 +14,7 @@ import {
 import { billingNames } from "../dealTypes";
 import DecisionDialog from "../DecisionDialog";
 import { formatDate, formatMoney, formatTimestamp } from "../format";
+import ContractDocuments from "./ContractDocuments";
 
 const dialogTitles: Partial<Record<ContractAction, string>> = {
   approve: "Утвердить договор",
@@ -21,7 +22,7 @@ const dialogTitles: Partial<Record<ContractAction, string>> = {
   cancel: "Отменить договор",
 };
 
-export default function ContractCard() {
+export default function ContractCard({ currentUser }: { currentUser: User }) {
   const { id } = useParams();
   const [contract, setContract] = useState<Contract | null>(null);
   const [events, setEvents] = useState<ContractEvent[]>([]);
@@ -179,11 +180,12 @@ export default function ContractCard() {
         </div>
       )}
 
+      <ContractDocuments contract={contract} currentUser={currentUser} />
+
       <div className="card">
-        <h2 className="card-title">Документ, скан и начисления</h2>
+        <h2 className="card-title">Подписанный скан и начисления</h2>
         <p className="muted">
-          Формирование документа из шаблона, загрузка подписанного скана и начисления по договору
-          появятся на следующих этапах.
+          Загрузка подписанного скана и начисления по договору появятся на следующих этапах.
         </p>
       </div>
 

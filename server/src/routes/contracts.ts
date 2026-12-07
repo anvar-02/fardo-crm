@@ -46,11 +46,11 @@ function isOwn(user: AuthUser, row: any): boolean {
   );
 }
 
-function canView(user: AuthUser, row: any): boolean {
+export function canView(user: AuthUser, row: any): boolean {
   return VIEW_ALL_ROLES.includes(user.role) || isOwn(user, row);
 }
 
-function canManage(user: AuthUser, row: any): boolean {
+export function canManage(user: AuthUser, row: any): boolean {
   return user.role === "admin" || (user.role === "manager" && isOwn(user, row));
 }
 
@@ -155,7 +155,7 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-async function loadContract(id: number, db: Db = pool, lock = false) {
+export async function loadContract(id: number, db: Db = pool, lock = false) {
   const result = await db.query(`${SELECT} WHERE c.id = $1 ${lock ? "FOR UPDATE OF c" : ""}`, [id]);
   return result.rows[0];
 }

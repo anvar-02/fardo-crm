@@ -28,6 +28,7 @@ import Users from "./pages/Users";
 import { navItems } from "./permissions";
 import ServerSetup from "./ServerSetup";
 import Notifications from "./pages/Notifications";
+import Templates from "./pages/Templates";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -136,7 +137,7 @@ export default function App() {
           <Route path="deals/:id/edit" element={<DealForm currentUser={user} />} />
 
           <Route path="contracts" element={<Contracts currentUser={user} />} />
-          <Route path="contracts/:id" element={<ContractCard />} />
+                    <Route path="contracts/:id" element={<ContractCard currentUser={user} />} />
           <Route path="contracts/:id/edit" element={<ContractForm />} />
           <Route path="notifications" element={<Notifications />} />
 
@@ -151,6 +152,9 @@ export default function App() {
             }
             if (item.path === "/audit") {
               return <Route key={item.path} path={item.path} element={<Audit />} />;
+            }
+            if (item.path === "/templates") {
+              return <Route key={item.path} path={item.path} element={<Templates />} />;
             }
             return (
               <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />

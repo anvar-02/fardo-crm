@@ -898,3 +898,31 @@ a.btn-outline {
   padding: 20px 24px;
   margin: 0;
 }
+
+.pre {
+  white-space: pre-line;
+}
+
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.upload-row .search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.version-table {
+  margin-top: 8px;
+}
+
+code {
+  background: #f1f5f9;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 13px;
+}
