@@ -2,7 +2,7 @@ import "dotenv/config";
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { pool } from "./db.js";
-import { checkExpiringContracts, generateAllCharges } from "./jobs.js";
+import { checkExpiringContracts, checkOverdueCharges, generateAllCharges } from "./jobs.js";
 import { auditRouter } from "./routes/audit.js";
 import { authRouter } from "./routes/auth.js";
 import { clientsRouter } from "./routes/clients.js";
@@ -19,6 +19,8 @@ import { servicesRouter } from "./routes/services.js";
 import { templatesRouter } from "./routes/templates.js";
 import { usersRouter } from "./routes/users.js";
 import { chargesRouter } from "./routes/charges.js";
+import { financeRouter } from "./routes/finance.js";
+import { paymentsRouter } from "./routes/payments.js";
 
 const app = express();
 app.use(cors());
@@ -45,6 +47,8 @@ app.use("/api/audit", auditRouter);
 app.use("/api/deals", dealsRouter);
 app.use("/api/contracts", contractsRouter);
 app.use("/api/charges", chargesRouter);
+app.use("/api/payments", paymentsRouter);
+app.use("/api/finance", financeRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/templates", templatesRouter);
 app.use("/api/documents", documentsRouter);
@@ -76,6 +80,11 @@ async function runJobs() {
     await generateAllCharges();
   } catch (error) {
     console.error("Генерация начислений завершилась ошибкой:", error);
+  }
+  try {
+    await checkOverdueCharges();
+  } catch (error) {
+    console.error("Проверка просроченных оплат завершилась ошибкой:", error);
   }
 }
 

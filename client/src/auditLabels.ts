@@ -73,6 +73,11 @@ export const fieldNames: Record<string, string> = {
   chargeDate: "Дата начисления",
   dueDate: "Срок оплаты",
   amount: "Сумма",
+  paidAt: "Дата оплаты",
+  methodName: "Способ оплаты",
+  recipient: "Получатель",
+  allocated: "Погашено начислений",
+  advance: "Аванс",
 };
 
 export function formatChangeValue(field: string, value: unknown): string {
@@ -81,6 +86,7 @@ export function formatChangeValue(field: string, value: unknown): string {
     case "role":
       return roleNames[value as Role] ?? String(value);
     case "status":
+      if (value === "posted") return "Проведена";
       if (value === "cancelled") return "Отменено";
       return (
         clientStatusNames[value as ClientStatus] ??
@@ -97,10 +103,13 @@ export function formatChangeValue(field: string, value: unknown): string {
     case "period":
     case "chargeDate":
     case "dueDate":
+    case "paidAt":
       return formatDate(String(value));
     case "price":
     case "standardPrice":
     case "amount":
+    case "allocated":
+    case "advance":
       return `${formatMoney(String(value))} TJS`;
     case "paymentTermDays":
       return `${value} дн.`;

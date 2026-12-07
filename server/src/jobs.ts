@@ -1,6 +1,7 @@
 import { pool, withTransaction } from "./db.js";
 import { generateChargesForContract } from "./finance.js";
 import { notifyDealTeam, notifyRoles } from "./notifications.js";
+import { BASE } from "./routes/charges.js";
 
 // Договоры, до окончания которых осталось не больше заданного числа дней
 // (или срок уже прошёл). Безопасно запускать сколько угодно раз:
@@ -30,6 +31,33 @@ export async function checkExpiringContracts(): Promise<number> {
       };
       await notifyRoles(db, ["director"], notification);
       await notifyDealTeam(db, row.deal_id, notification, undefined, [row.created_by]);
+    });
+  }
+  return result.rows.length;
+}
+
+// Уведомление о просроченной оплате: один раз по каждому начислению.
+export async function checkOverdueCharges(): Promise<number> {
+  const result = await pool.query(
+    `SELECT t.id, t.contract_number, t.client_name, t.balance, t.days_overdue, ct.deal_id
+     FROM (${BASE}) t
+     JOIN contracts ct ON ct.id = t.contract_id
+     WHERE t.state = 'overdue'`
+  );
+
+  for (const row of result.rows) {
+    await withTransaction(async (db) => {
+      const notification = {
+        type: "charge_overdue",
+        title: "Просрочена оплата",
+        body: `${row.client_name}, договор ${row.contract_number}. Остаток ${row.balance} TJS, просрочка ${row.days_overdue} дн.`,
+        link: `/billing/${row.id}`,
+        entityType: "charge",
+        entityId: row.id as number,
+        dedupeKey: `charge-overdue:${row.id}`,
+      };
+      await notifyRoles(db, ["accountant", "director"], notification);
+      await notifyDealTeam(db, row.deal_id, notification);
     });
   }
   return result.rows.length;

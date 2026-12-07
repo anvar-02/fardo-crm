@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, ApiError } from "../api";
+import { api, ApiError, type User } from "../api";
 import {
   chargeStateBadge,
   chargeStateNames,
@@ -10,14 +10,17 @@ import {
 } from "../chargeTypes";
 import DecisionDialog from "../DecisionDialog";
 import { formatDate, formatMoney, formatPeriod, formatTimestamp } from "../format";
+import RegisterPaymentDialog from "../RegisterPaymentDialog";
 
-export default function ChargeCard() {
+export default function ChargeCard({ currentUser }: { currentUser: User }) {
   const { id } = useParams();
   const [charge, setCharge] = useState<Charge | null>(null);
   const [allocations, setAllocations] = useState<ChargeAllocation[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [showCancel, setShowCancel] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -49,6 +52,9 @@ export default function ChargeCard() {
   }
 
   const monthly = charge.kind === "monthly";
+  const canRegister = currentUser.role === "admin" || currentUser.role === "accountant";
+  const open =
+    charge.state === "unpaid" || charge.state === "partial" || charge.state === "overdue";
 
   return (
     <>
@@ -71,6 +77,7 @@ export default function ChargeCard() {
         </div>
       </div>
 
+      {notice && <div className="notice">{notice}</div>}
       {error && <div className="error">{error}</div>}
 
       <div className="card">
@@ -111,17 +118,26 @@ export default function ChargeCard() {
         </dl>
       </div>
 
-      {charge.canCancel && (
+      {((canRegister && open) || charge.canCancel) && (
         <div className="card">
           <h2 className="card-title">Действия</h2>
-          <p className="muted">
-            Начисление нельзя изменить: если оно создано ошибочно, отмените его и при
-            необходимости создайте новое.
-          </p>
+          {charge.canCancel && (
+            <p className="muted">
+              Начисление нельзя изменить: если оно создано ошибочно, отмените его и при
+              необходимости создайте новое.
+            </p>
+          )}
           <div className="action-bar">
-            <button className="btn-danger" onClick={() => setShowCancel(true)}>
-              Отменить начисление
-            </button>
+            {canRegister && open && (
+              <button className="btn-primary" onClick={() => setShowPayment(true)}>
+                Принять оплату
+              </button>
+            )}
+            {charge.canCancel && (
+              <button className="btn-danger" onClick={() => setShowCancel(true)}>
+                Отменить начисление
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -129,11 +145,12 @@ export default function ChargeCard() {
       <div className="card">
         <h2 className="card-title">Оплаты по начислению</h2>
         {allocations.length === 0 ? (
-          <p className="muted">Оплат пока нет. Регистрация оплат появится на следующем этапе.</p>
+          <p className="muted">Оплат по этому начислению пока нет.</p>
         ) : (
           <table className="table">
             <thead>
               <tr>
+                <th>Оплата</th>
                 <th>Дата</th>
                 <th className="num">Сумма, TJS</th>
                 <th>Способ</th>
@@ -143,6 +160,9 @@ export default function ChargeCard() {
             <tbody>
               {allocations.map((a) => (
                 <tr key={a.id} className={a.status === "cancelled" ? "row-inactive" : ""}>
+                  <td>
+                    <Link to={`/payments/${a.paymentId}`}>№{a.paymentId}</Link>
+                  </td>
                   <td>{formatDate(a.paidAt)}</td>
                   <td className="num">{formatMoney(a.amount)}</td>
                   <td>{a.methodName || "—"}</td>
@@ -170,6 +190,18 @@ export default function ChargeCard() {
             await api(`/charges/${id}/cancel`, { method: "POST", body: { reason } });
             setShowCancel(false);
             await load();
+          }}
+        />
+      )}
+
+      {showPayment && (
+        <RegisterPaymentDialog
+          preset={{ chargeId: charge.id }}
+          onClose={() => setShowPayment(false)}
+          onDone={(message) => {
+            setShowPayment(false);
+            setNotice(message);
+            load();
           }}
         />
       )}

@@ -183,7 +183,7 @@ export default function ContractCard({ currentUser }: { currentUser: User }) {
 
       <ContractDocuments contract={contract} currentUser={currentUser} />
 
-      <ContractCharges contractId={contract.id} />
+      <ContractCharges contract={contract} currentUser={currentUser} />
 
       <div className="card">
         <h2 className="card-title">Подписанный скан</h2>

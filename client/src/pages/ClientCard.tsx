@@ -10,6 +10,7 @@ import {
 } from "../clientTypes";
 import { dealStatusBadge, dealStatusNames, type Deal } from "../dealTypes";
 import { formatDate, formatMoney, formatTimestamp } from "../format";
+import ClientFinance from "./ClientFinance";
 
 export default function ClientCard({ currentUser }: { currentUser: User }) {
   const { id } = useParams();
@@ -185,10 +186,11 @@ export default function ClientCard({ currentUser }: { currentUser: User }) {
         )}
       </div>
 
-      <div className="card">
-        <h2 className="card-title">Договоры, документы, начисления и оплаты</h2>
-        <p className="muted">Эти разделы появятся здесь по мере разработки.</p>
-      </div>
+      <ClientFinance
+        clientId={client.id}
+        clientName={client.name}
+        canRegister={currentUser.role === "admin" || currentUser.role === "accountant"}
+      />
     </>
   );
 }

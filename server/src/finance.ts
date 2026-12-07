@@ -136,3 +136,16 @@ export async function generateChargesForContract(db: Db, contractId: number): Pr
   }
   return ids;
 }
+
+
+// SQL-фрагмент: свободные деньги клиента (аванс).
+// clientExpr: выражение с номером клиента, например "$1" или "t.client_id".
+export function advanceSql(clientExpr: string): string {
+  return `(SELECT COALESCE(SUM(p.amount - COALESCE(al.allocated, 0)), 0)
+           FROM payments p
+           LEFT JOIN LATERAL (
+             SELECT SUM(a.amount) AS allocated
+             FROM payment_allocations a WHERE a.payment_id = p.id
+           ) al ON TRUE
+           WHERE p.client_id = ${clientExpr} AND p.status = 'posted')`;
+}

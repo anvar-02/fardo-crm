@@ -16,7 +16,7 @@ const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 // Остаток считается из распределений оплат (отменённые оплаты не учитываются).
 // Просрочка: остаток больше нуля и срок оплаты прошёл (со следующего дня по времени Душанбе).
-const BASE = `
+export const BASE = `
   SELECT ch.id, ch.contract_id, ct.number AS contract_number, ct.service_name,
          ch.client_id, cl.name AS client_name, ch.kind,
          to_char(ch.period, 'YYYY-MM-DD') AS period,
