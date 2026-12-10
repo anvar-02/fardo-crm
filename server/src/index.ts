@@ -21,6 +21,8 @@ import { usersRouter } from "./routes/users.js";
 import { chargesRouter } from "./routes/charges.js";
 import { financeRouter } from "./routes/finance.js";
 import { paymentsRouter } from "./routes/payments.js";
+import { actsRouter } from "./routes/acts.js";
+import { invoicesRouter } from "./routes/invoices.js";
 
 const app = express();
 app.use(cors());
@@ -49,6 +51,8 @@ app.use("/api/contracts", contractsRouter);
 app.use("/api/charges", chargesRouter);
 app.use("/api/payments", paymentsRouter);
 app.use("/api/finance", financeRouter);
+app.use("/api/invoices", invoicesRouter);
+app.use("/api/acts", actsRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/templates", templatesRouter);
 app.use("/api/documents", documentsRouter);

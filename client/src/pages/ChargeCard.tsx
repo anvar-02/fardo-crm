@@ -11,6 +11,7 @@ import {
 import DecisionDialog from "../DecisionDialog";
 import { formatDate, formatMoney, formatPeriod, formatTimestamp } from "../format";
 import RegisterPaymentDialog from "../RegisterPaymentDialog";
+import ChargeInvoice from "./ChargeInvoice";
 
 export default function ChargeCard({ currentUser }: { currentUser: User }) {
   const { id } = useParams();
@@ -174,10 +175,7 @@ export default function ChargeCard({ currentUser }: { currentUser: User }) {
         )}
       </div>
 
-      <div className="card">
-        <h2 className="card-title">Счёт</h2>
-        <p className="muted">Формирование счёта по начислению появится на следующих этапах.</p>
-      </div>
+      <ChargeInvoice chargeId={charge.id} currentUser={currentUser} />
 
       {showCancel && (
         <DecisionDialog

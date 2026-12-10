@@ -21,7 +21,16 @@ interface KindInfo {
 interface FieldInfo {
   tag: string;
   description: string;
-  required: boolean;
+  usedIn: string[];
+  requiredFor: string[];
+}
+
+function scopeLabel(kinds: string[]): string {
+  const parts: string[] = [];
+  if (kinds.some((k) => k.startsWith("contract_"))) parts.push("Договор");
+  if (kinds.includes("invoice")) parts.push("Счёт");
+  if (kinds.includes("act")) parts.push("Акт");
+  return parts.join(", ");
 }
 
 export default function Templates() {
@@ -117,7 +126,7 @@ export default function Templates() {
               </p>
             ) : (
               <p className="muted">
-                Шаблон ещё не загружен. Без него нельзя сформировать договор для этого типа клиентов.
+                Шаблон ещё не загружен. Без него нельзя сформировать этот документ.
               </p>
             )}
 
@@ -187,16 +196,17 @@ export default function Templates() {
       <div className="card">
         <h2 className="card-title">Поля подстановки</h2>
         <p className="muted">
-          В тексте шаблона пишите поля в фигурных скобках, например {"{client_name}"}. Поля,
-          отмеченные «обязательное», должны быть в шаблоне. Незнакомые поля система не примет:
-          так опечатки находятся при загрузке, а не в готовом договоре.
+          В тексте шаблона пишите поля в фигурных скобках, например {"{client_name}"}. В каждом виде
+          документа работают только свои поля, а незнакомые система не примет: так опечатки
+          находятся при загрузке, а не в готовом документе.
         </p>
         <table className="table">
           <thead>
             <tr>
               <th>Поле</th>
               <th>Что подставляется</th>
-              <th></th>
+              <th>Где работает</th>
+              <th>Обязательное для</th>
             </tr>
           </thead>
           <tbody>
@@ -206,7 +216,8 @@ export default function Templates() {
                   <code>{`{${f.tag}}`}</code>
                 </td>
                 <td>{f.description}</td>
-                <td>{f.required && <span className="badge badge-amber">обязательное</span>}</td>
+                <td>{scopeLabel(f.usedIn)}</td>
+                <td>{f.requiredFor.length > 0 ? scopeLabel(f.requiredFor) : "—"}</td>
               </tr>
             ))}
           </tbody>

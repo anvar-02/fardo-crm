@@ -3,7 +3,7 @@ import { pool, withTransaction } from "../db.js";
 import { diffFields, writeAudit } from "../audit.js";
 import { requireAuth, requirePasswordChanged, requireRole } from "../auth.js";
 import { asyncHandler } from "../http.js";
-import { CONTRACT_FIELDS, inspectTemplate, TEMPLATE_KINDS } from "../documentFields.js";
+import { ALL_FIELDS, inspectTemplate, TEMPLATE_KINDS, type TemplateKind } from "../documentFields.js";
 import { removeFile, saveFile, storagePath } from "../storage.js";
 
 export const templatesRouter = Router();
@@ -18,7 +18,7 @@ function readFileName(header: unknown): string {
 }
 
 templatesRouter.get("/fields", (_req, res) => {
-  res.json({ kinds: TEMPLATE_KINDS, fields: CONTRACT_FIELDS });
+  res.json({ kinds: TEMPLATE_KINDS, fields: ALL_FIELDS });
 });
 
 templatesRouter.get(
@@ -70,7 +70,7 @@ templatesRouter.post(
       return;
     }
 
-    const errors = inspectTemplate(body);
+    const errors = inspectTemplate(body, kind as TemplateKind);
     if (errors.length > 0) {
       res.status(400).json({ message: errors.join("\n") });
       return;

@@ -37,13 +37,24 @@ interface Filters {
 }
 
 const PAGE_SIZE = 50;
-const ENTITY_FILTER_TYPES = ["user", "client", "deal", "contract", "template", "charge", "payment"];
+const ENTITY_FILTER_TYPES = [
+  "user",
+  "client",
+  "deal",
+  "contract",
+  "template",
+  "charge",
+  "payment",
+  "invoice",
+  "act",
+];
 const ENTITY_ROUTES: Record<string, string> = {
   client: "clients",
   deal: "deals",
   contract: "contracts",
   charge: "billing",
   payment: "payments",
+  act: "acts",
 };
 
 function buildQuery(filters: Filters, offset: number): string {

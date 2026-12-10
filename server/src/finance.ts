@@ -1,5 +1,6 @@
 import { diffFields, writeAudit, type Db } from "./audit.js";
 import { fromCents, toCents } from "./money.js";
+import { createInvoiceForCharge } from "./billingDocs.js";
 
 const TODAY = "(now() AT TIME ZONE 'Asia/Dushanbe')::date";
 
@@ -102,6 +103,7 @@ export async function generateChargesForContract(db: Db, contractId: number): Pr
 
   for (const id of ids) {
     await applyAdvanceToCharge(db, id);
+    await createInvoiceForCharge(db, id);
 
     const info = await db.query(
       `SELECT ch.id, ct.number, cl.name AS client_name,

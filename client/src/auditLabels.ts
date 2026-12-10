@@ -12,6 +12,8 @@ export const entityTypeNames: Record<string, string> = {
   charge: "Начисление",
   payment: "Оплата",
   template: "Шаблон",
+  invoice: "Счёт",
+  act: "Акт",
 };
 
 export const actionNames: Record<string, string> = {
@@ -78,6 +80,10 @@ export const fieldNames: Record<string, string> = {
   recipient: "Получатель",
   allocated: "Погашено начислений",
   advance: "Аванс",
+  issueDate: "Дата счёта",
+  periodFrom: "Период с",
+  periodTo: "Период по",
+  chargesCount: "Начислений в акте",
 };
 
 export function formatChangeValue(field: string, value: unknown): string {
@@ -88,6 +94,7 @@ export function formatChangeValue(field: string, value: unknown): string {
     case "status":
       if (value === "posted") return "Проведена";
       if (value === "cancelled") return "Отменено";
+      if (value === "active") return "Действует";
       return (
         clientStatusNames[value as ClientStatus] ??
         dealStatusNames[value as DealStatus] ??
@@ -104,6 +111,9 @@ export function formatChangeValue(field: string, value: unknown): string {
     case "chargeDate":
     case "dueDate":
     case "paidAt":
+    case "issueDate":
+    case "periodFrom":
+    case "periodTo":
       return formatDate(String(value));
     case "price":
     case "standardPrice":

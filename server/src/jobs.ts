@@ -2,6 +2,7 @@ import { pool, withTransaction } from "./db.js";
 import { generateChargesForContract } from "./finance.js";
 import { notifyDealTeam, notifyRoles } from "./notifications.js";
 import { BASE } from "./routes/charges.js";
+import { createMissingInvoices, generatePendingInvoiceDocuments } from "./billingDocs.js";
 
 // Договоры, до окончания которых осталось не больше заданного числа дней
 // (или срок уже прошёл). Безопасно запускать сколько угодно раз:
@@ -90,6 +91,12 @@ export async function generateAllCharges(): Promise<number> {
        VALUES ('charges', $1, now(), $2, $3)`,
       [started, failures.length === 0, details]
     );
+  }
+  try {
+    await createMissingInvoices();
+    await generatePendingInvoiceDocuments();
+  } catch (error) {
+    console.error("Счета:", error);
   }
   return created;
 }

@@ -5,6 +5,7 @@ import { requireAuth, requirePasswordChanged, requireRole, type AuthUser } from 
 import { asyncHandler } from "../http.js";
 import { applyAdvanceToCharge, lockClient } from "../finance.js";
 import { toCents } from "../money.js";
+import { createInvoiceForCharge } from "../billingDocs.js";
 
 export const chargesRouter = Router();
 chargesRouter.use(requireAuth, requirePasswordChanged);

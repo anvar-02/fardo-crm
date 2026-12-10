@@ -241,8 +241,8 @@ export default function Billing({ currentUser }: { currentUser: User }) {
         )}
       </div>
       <p className="muted">
-        Начисления создаются автоматически из активных договоров. Счета по ним появятся на следующих
-        этапах.
+        Начисления создаются автоматически из активных договоров, а счёт на каждое начисление
+        формируется сам: <Link to="/invoices">реестр счетов</Link>.
       </p>
 
       <div className="filters">
